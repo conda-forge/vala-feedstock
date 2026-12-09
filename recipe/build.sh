@@ -2,11 +2,13 @@
 
 set -exuo pipefail
 
-PKG_CONFIG=$BUILD_PREFIX/bin/pkg-config VALAC=/no-valac ./configure --prefix=${PREFIX} || (cat config.log; exit 1)
+# Use the build-platform pkgconf for configure and valac's test invocations.
+export PKG_CONFIG="$BUILD_PREFIX/bin/pkgconf"
+VALAC=/no-valac ./configure --prefix="${PREFIX}" || (cat config.log; exit 1)
 make -j${CPU_COUNT}
 make install
 
 if [[ "${target_platform}" == "linux-64" ]]; then
-  # The test script fails on osx-64 due to a too old bash
+  # Run the upstream suite only on native Linux x86-64.
   make check
 fi
