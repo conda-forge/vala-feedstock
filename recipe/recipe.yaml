@@ -1,0 +1,58 @@
+context:
+  version: "0.56.19"
+  major_minor: ${{ (version | split("."))[:2] | join(".") }}
+
+package:
+  name: vala
+  version: ${{ version }}
+
+source:
+  url: https://download.gnome.org/sources/vala/${{ major_minor }}/vala-${{ version }}.tar.xz
+  sha256: 5ad7cbbfcc0de61b403d6797c9ef60455bfbebd8e162aec33b5b0b097adfb9d5
+
+build:
+  number: 0
+  skip: win
+  script: build.sh
+
+requirements:
+  ignore_run_exports:
+    from_package:
+      - zlib  # needed for gio-2.0.pc, not linked by Vala
+  build:
+    - ${{ compiler("c") }}
+    - ${{ stdlib("c") }}
+    - pkgconf
+    - bison
+    - flex
+    - make
+    - if: linux64
+      then: dbus  # dbus-run-session for make check
+  host:
+    - glib
+    - gobject-introspection
+    # gio-2.0.pc requires zlib (pkg-config metadata), which `make check` needs
+    - zlib
+
+tests:
+  - files:
+      recipe:
+        - test.vala
+    requirements:
+      run:
+        - pkgconf
+    script:
+      # Only generate C code: no C compiler is available in the (possibly
+      # emulated) test environment.
+      - valac --pkg-config pkgconf -C test.vala
+      - grep -q 'Hello, World' test.c
+
+about:
+  homepage: https://gitlab.gnome.org/GNOME/vala
+  summary: Compiler for the GObject type system
+  license: LGPL-2.1-or-later
+  license_file: COPYING
+
+extra:
+  recipe-maintainers:
+    - xhochy
